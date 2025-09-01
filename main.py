@@ -37,12 +37,6 @@ from davinci_vlog.timeline_generator import TimelineGenerator
     help='タイムライン名（省略時は現在日時）'
 )
 @click.option(
-    '--still-duration', '-s',
-    type=float,
-    default=None,
-    help='静止画の表示時間（秒）'
-)
-@click.option(
     '--config', '-c',
     type=click.Path(exists=False, file_okay=True, dir_okay=False, path_type=Path),
     default=None,
@@ -62,7 +56,6 @@ def main(
     media_dir: Path,
     project_name: str,
     timeline_name: Optional[str],
-    still_duration: Optional[float],
     config: Optional[Path],
     save_config: bool,
     dry_run: bool
@@ -80,10 +73,6 @@ def main(
     # 設定を読み込み
     config_obj = Config(config)
     
-    # コマンドラインオプションで設定を上書き
-    if still_duration is not None:
-        config_obj.set('still_image_duration', still_duration)
-    
     # 設定を保存
     if save_config:
         config_obj.save()
@@ -94,7 +83,6 @@ def main(
     print(f"  メディアディレクトリ: {media_dir}")
     print(f"  プロジェクト名: {project_name}")
     print(f"  タイムライン名: {timeline_name or '自動生成'}")
-    print(f"  静止画表示時間: {config_obj.get('still_image_duration')}秒")
     print(f"  タイムゾーン: {config_obj.get('timezone')}")
     
     # メディアファイルを読み込み

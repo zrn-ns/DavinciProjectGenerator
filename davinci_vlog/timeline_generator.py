@@ -23,7 +23,6 @@ class TimelineGenerator:
         """
         self.config = config
         self.davinci_api = DaVinciResolveAPI()
-        self.still_image_duration = config.get('still_image_duration', 3.0)
     
     def generate(self, media_files: List[MediaFile], project_name: str, 
                 timeline_name: str = None) -> bool:
@@ -113,15 +112,12 @@ class TimelineGenerator:
                 'file_name': media_file.file_path.name  # ファイル名も追加
             }
             
-            # 静止画の場合はデュレーションを設定
             if media_file.file_type == 'image':
-                clip_info['duration'] = self.still_image_duration
-                print(f"  {i:3d}. [IMAGE] {media_file.file_path.name} (表示時間: {self.still_image_duration}秒)")
+                print(f"  {i:3d}. [IMAGE] {media_file.file_path.name}")
             elif media_file.file_type == 'video' and media_file.duration:
-                clip_info['duration'] = media_file.duration
                 print(f"  {i:3d}. [VIDEO] {media_file.file_path.name} (長さ: {media_file.duration:.1f}秒)")
             else:
-                print(f"  {i:3d}. [UNKNOWN] {media_file.file_path.name}")
+                print(f"  {i:3d}. [VIDEO] {media_file.file_path.name} (長さ: 不明)")
             
             clips_info.append(clip_info)
         

@@ -1,8 +1,5 @@
 # DaVinci Resolve VLOG編集ユーティリティ 設定ファイル例
 
-# 静止画の表示時間（秒）
-still_image_duration: 3.0
-
 # タイムライン設定
 timeline:
   # フレームレート

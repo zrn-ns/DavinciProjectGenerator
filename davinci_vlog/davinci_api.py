@@ -259,20 +259,12 @@ class DaVinciResolveAPI:
             
             if clip:
                 try:
-                    # 静止画の場合、デュレーションを設定
-                    if clip_info.get('file_type') == 'image' and 'duration' in clip_info:
-                        fps = float(self.project.GetSetting('timelineFrameRate') or 30)
-                        frames = int(clip_info['duration'] * fps)
-                        
-                        # クリップのプロパティを設定
-                        clip.SetClipProperty('End Frame', str(frames))
-                        clip.SetClipProperty('Duration', str(frames))
-                    
-                    # クリップをタイムラインに追加
+                    # クリップをタイムラインに追加（従来の方法を使用）
                     result = self.media_pool.AppendToTimeline([clip])
                     if result:
                         timeline_items.extend(result)
                         added_count += 1
+                        
                         print(f"  ✅ {i+1:3d}. 追加成功: {file_name}")
                     else:
                         failed_count += 1

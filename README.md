@@ -14,7 +14,7 @@
 - 📷 画像ファイルのEXIF情報から撮影日時を自動取得
 - 🎥 動画ファイルのメタデータを解析
 - 🕰️ タイムゾーンを考慮した正確な日時処理
-- ⚙️ 静止画の表示時間をカスタマイズ可能
+- ⚙️ YAML設定ファイルによる柔軟なカスタマイズ
 - 📁 サブディレクトリを含めた再帰的なファイル検索
 - 🎨 DaVinci Resolve APIを使用した直接連携
 
@@ -121,8 +121,11 @@ python main.py -d /path/to/media -p "MyVLOG"
 ### コマンドラインオプション
 
 ```bash
-# すべてのオプションを指定
-./run.sh -d /path/to/media -p "MyVLOG" -t "Timeline001" -s 5.0
+# 基本的な実行
+./run.sh -d /path/to/media -p "MyVLOG"
+
+# タイムライン名を指定
+./run.sh -d /path/to/media -p "MyVLOG" -t "Timeline001"
 
 # ドライラン（実際には実行しない）
 ./run.sh --dry-run -d /path/to/media -p "MyVLOG"
@@ -131,7 +134,7 @@ python main.py -d /path/to/media -p "MyVLOG"
 ./run.sh -c config.yaml -d /path/to/media -p "MyVLOG"
 
 # 現在の設定を保存
-./run.sh -d /path/to/media -p "MyVLOG" -s 3.0 --save-config
+./run.sh -d /path/to/media -p "MyVLOG" --save-config
 ```
 
 ### オプション一覧
@@ -141,7 +144,6 @@ python main.py -d /path/to/media -p "MyVLOG"
 | `--media-dir` | `-d` | メディアファイルが入っているディレクトリ |
 | `--project-name` | `-p` | DaVinci Resolveプロジェクト名 |
 | `--timeline-name` | `-t` | タイムライン名（省略時は現在日時） |
-| `--still-duration` | `-s` | 静止画の表示時間（秒） |
 | `--config` | `-c` | 設定ファイルのパス |
 | `--save-config` | | 現在の設定をファイルに保存 |
 | `--dry-run` | | 実行せずにファイルリストのみ表示 |
@@ -153,7 +155,6 @@ python main.py -d /path/to/media -p "MyVLOG"
 ### 設定例
 
 ```yaml
-still_image_duration: 3.0  # 静止画の表示時間（秒）
 timeline:
   fps: 30  # フレームレート
   resolution:
@@ -189,14 +190,24 @@ sort_by_datetime: true  # 撮影日時でソート
 
 4. **スクリプト実行**
    ```bash
-   python main.py -d /path/to/media -p "VLOG_2024" -s 3.0
+   ./run.sh -d /path/to/media -p "VLOG_2024"
    ```
 
-5. **編集**
+5. **静止画の調整**
+   - DaVinci Resolve環境設定で「標準スチルの長さ」を調整
+   - またはタイムライン上で個別に静止画の長さを調整
+
+6. **編集**
    - DaVinci Resolveで自動生成されたタイムラインを編集
    - トランジション、エフェクト、BGMなどを追加
 
 ## ⚠️ 重要な注意事項
+
+### 機能制限
+- **静止画のデュレーション設定**: DaVinci Resolve Python APIの制限により、静止画の表示時間はプログラムから設定できません
+- **静止画の時間調整方法**: 
+  - DaVinci Resolve環境設定の「一般設定」→「標準スチルの長さ」で設定
+  - またはタイムライン上で個別にクリップの長さを調整
 
 ### セキュリティとプライバシー
 - **メディアファイルの取り扱い**: 本ツールは指定されたディレクトリ内のメディアファイルにアクセスします

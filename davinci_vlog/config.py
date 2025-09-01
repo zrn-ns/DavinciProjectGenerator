@@ -10,7 +10,6 @@ class Config:
     """アプリケーション設定を管理するクラス"""
     
     DEFAULT_CONFIG = {
-        'still_image_duration': 3.0,  # 静止画のデフォルト表示時間（秒）
         'timeline': {
             'fps': 30,  # フレームレート
             'resolution': {
