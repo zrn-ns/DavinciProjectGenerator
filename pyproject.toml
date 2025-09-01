@@ -1,0 +1,42 @@
+[tool.poetry]
+name = "davinci-vlog-generator"
+version = "0.1.0"
+description = "DaVinci Resolve用VLOG編集ユーティリティ"
+authors = ["DaVinci VLOG Generator Contributors"]
+readme = "README.md"
+license = "MIT"
+repository = "https://github.com/username/davinci-vlog-generator"
+keywords = ["davinci-resolve", "video-editing", "vlog", "automation"]
+packages = [{include = "davinci_vlog"}]
+
+[tool.poetry.scripts]
+davinci-vlog = "main:main"
+
+[tool.poetry.dependencies]
+python = "^3.9"
+Pillow = "^10.0.0"
+python-dateutil = "^2.8.2"
+pytz = "^2024.1"
+click = "^8.1.0"
+pyyaml = "^6.0"
+exifread = "^3.0.0"
+opencv-python = "^4.8.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0.0"
+black = "^24.0.0"
+flake8 = "^7.0.0"
+mypy = "^1.8.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.black]
+line-length = 88
+target-version = ['py39']
+
+[tool.mypy]
+python_version = "3.9"
+warn_return_any = true
+warn_unused_configs = true

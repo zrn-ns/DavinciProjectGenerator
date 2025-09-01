@@ -1,0 +1,294 @@
+# DaVinci Resolve VLOG編集ユーティリティ
+
+撮影した写真・動画を撮影日時順に自動整理し、DaVinci Resolveのタイムラインに配置するツールです。
+
+## v0.1.0 機能概要
+
+- **EXIF/メタデータ解析**: 撮影日時による正確な時系列並び替え
+- **DaVinci Resolve API連携**: 連番画像自動グループ化問題の解決
+- **設定管理**: YAML設定ファイルによる柔軟なカスタマイズ
+- **CLI/シェルスクリプト**: 簡単な実行環境
+
+## 特徴
+
+- 📷 画像ファイルのEXIF情報から撮影日時を自動取得
+- 🎥 動画ファイルのメタデータを解析
+- 🕰️ タイムゾーンを考慮した正確な日時処理
+- ⚙️ 静止画の表示時間をカスタマイズ可能
+- 📁 サブディレクトリを含めた再帰的なファイル検索
+- 🎨 DaVinci Resolve APIを使用した直接連携
+
+## サポートされるファイル形式
+
+### 画像
+- JPG/JPEG
+- PNG
+- TIFF
+- BMP
+
+### 動画
+- MP4
+- MOV
+- AVI
+- MKV
+- M4V
+
+## 必要環境
+
+- Python 3.9以上
+- DaVinci Resolve 17以上（Studio版推奨）
+- DaVinci Resolve Python APIが有効化されていること
+
+## インストール
+
+### 1. Poetryを使用する場合
+
+```bash
+# Poetryをインストール（未インストールの場合）
+curl -sSL https://install.python-poetry.org | python3 -
+
+# 依存関係をインストール
+poetry install
+```
+
+### 2. pipを使用する場合
+
+```bash
+pip install Pillow python-dateutil pytz click pyyaml exifread opencv-python
+```
+
+## DaVinci Resolveの設定
+
+DaVinci ResolveのPython APIを有効にする必要があります：
+
+1. DaVinci Resolveを起動
+2. メニューバーから `DaVinci Resolve` > `Preferences` を選択
+3. `System` タブを選択
+4. `General` セクションで `External scripting using` を `Local` に設定
+5. DaVinci Resolveを再起動
+
+## 使い方
+
+### 🚀 簡単な使用方法
+
+#### 方法1: シェルスクリプト（推奨）
+```bash
+# 初回実行時（自動で環境セットアップ）
+./run.sh
+
+# ドライランで確認
+./run.sh --dry-run -d /path/to/media -p "MyVLOG"
+
+# 本実行
+./run.sh -d /path/to/media -p "MyVLOG"
+```
+
+#### 方法2: Makeを使用
+```bash
+# 初回セットアップ
+make install
+
+# 実行
+make run ARGS='-d /path/to/media -p "MyVLOG"'
+
+# ドライラン
+make dry-run ARGS='-d /path/to/media -p "MyVLOG"'
+
+# ヘルプ表示
+make help
+```
+
+#### 方法3: Poetry使用（Poetry利用者向け）
+```bash
+# セットアップ
+make poetry-install
+# または
+poetry install
+
+# 実行
+make poetry-run ARGS='-d /path/to/media -p "MyVLOG"'
+# または
+poetry run python main.py -d /path/to/media -p "MyVLOG"
+```
+
+### 従来の方法
+```bash
+# 仮想環境の手動管理
+source venv/bin/activate
+python main.py -d /path/to/media -p "MyVLOG"
+```
+
+### コマンドラインオプション
+
+```bash
+# すべてのオプションを指定
+./run.sh -d /path/to/media -p "MyVLOG" -t "Timeline001" -s 5.0
+
+# ドライラン（実際には実行しない）
+./run.sh --dry-run -d /path/to/media -p "MyVLOG"
+
+# 設定ファイルを使用
+./run.sh -c config.yaml -d /path/to/media -p "MyVLOG"
+
+# 現在の設定を保存
+./run.sh -d /path/to/media -p "MyVLOG" -s 3.0 --save-config
+```
+
+### オプション一覧
+
+| オプション | 短縮形 | 説明 |
+|---------|-------|------|
+| `--media-dir` | `-d` | メディアファイルが入っているディレクトリ |
+| `--project-name` | `-p` | DaVinci Resolveプロジェクト名 |
+| `--timeline-name` | `-t` | タイムライン名（省略時は現在日時） |
+| `--still-duration` | `-s` | 静止画の表示時間（秒） |
+| `--config` | `-c` | 設定ファイルのパス |
+| `--save-config` | | 現在の設定をファイルに保存 |
+| `--dry-run` | | 実行せずにファイルリストのみ表示 |
+
+## 設定ファイル
+
+設定ファイルは `~/.davinci_vlog/config.yaml` に保存されます。
+
+### 設定例
+
+```yaml
+still_image_duration: 3.0  # 静止画の表示時間（秒）
+timeline:
+  fps: 30  # フレームレート
+  resolution:
+    width: 1920
+    height: 1080
+media:
+  supported_image_formats:
+    - .jpg
+    - .jpeg
+    - .png
+    - .tiff
+    - .bmp
+  supported_video_formats:
+    - .mp4
+    - .mov
+    - .avi
+    - .mkv
+    - .m4v
+timezone: Asia/Tokyo  # タイムゾーン
+sort_by_datetime: true  # 撮影日時でソート
+```
+
+## ワークフロー例
+
+1. **撮影**
+   - カメラやスマートフォンで写真・動画を撮影
+
+2. **素材の整理**
+   - 撮影したファイルを一つのフォルダにまとめる
+
+3. **DaVinci Resolveを起動**
+   - DaVinci Resolveを起動し、Python APIを有効化
+
+4. **スクリプト実行**
+   ```bash
+   python main.py -d /path/to/media -p "VLOG_2024" -s 3.0
+   ```
+
+5. **編集**
+   - DaVinci Resolveで自動生成されたタイムラインを編集
+   - トランジション、エフェクト、BGMなどを追加
+
+## ⚠️ 重要な注意事項
+
+### セキュリティとプライバシー
+- **メディアファイルの取り扱い**: 本ツールは指定されたディレクトリ内のメディアファイルにアクセスします
+- **DaVinci Resolve連携**: DaVinci ResolveのPython APIを使用するため、DaVinci Resolveが起動している必要があります
+- **ファイルパス情報**: ログ出力にファイルパス情報が含まれる場合があります
+- **ローカル実行**: 本ツールはローカル環境でのみ動作し、外部にデータを送信しません
+
+### システム要件
+- **macOS**: macOS 10.14以降（DaVinci Resolve要件に準拠）
+- **Windows**: Windows 10以降（64-bit）
+- **Linux**: CentOS 7.3以降またはUbuntu 16.04 LTS以降
+- **メモリ**: 最低8GB RAM（16GB推奨）
+- **Python**: Python 3.9以降
+
+## トラブルシューティング
+
+### DaVinci Resolveに接続できない
+
+1. DaVinci Resolveが起動しているか確認
+2. Python APIが有効化されているか確認（上記「DaVinci Resolveの設定」参照）
+3. DaVinci Resolveを再起動
+
+### メディアファイルの日時が正しくない
+
+1. 画像ファイルにEXIF情報が含まれているか確認
+2. 動画ファイルの場合、ファイル名に日時情報を含める（例: `20240101_120000.mp4`）
+3. タイムゾーン設定を確認
+
+### パッケージがインストールできない
+
+```bash
+# pipをアップグレード
+pip install --upgrade pip
+
+# パッケージを再インストール
+pip install --force-reinstall Pillow python-dateutil pytz click pyyaml exifread opencv-python
+```
+
+
+## 🔧 技術的詳細
+
+### 解決した課題
+1. **DaVinci Resolveの連番画像自動グループ化**
+   - 問題: `DSC[09033-09036].JPG` のように複数ファイルが1つにまとめられる
+   - 解決: 個別インポートにより各ファイルを独立したクリップとして配置
+
+2. **正確な撮影時刻ソート**
+   - EXIF情報からの日時取得（静止画）
+   - ファイル名パターン解析（動画）
+   - タイムゾーン対応処理
+
+### アーキテクチャ
+- **モジュラー設計**: 各機能を独立したモジュールに分離
+- **設定駆動**: YAML設定ファイルによる柔軟なカスタマイズ
+- **エラーハンドリング**: 詳細なログと分かりやすいエラーメッセージ
+
+## 📈 開発履歴
+
+### v0.1.0 (2025-09-01)
+- ✨ 初回リリース
+- ✨ 基本的なメディア読み込み・タイムライン生成機能
+- ✨ EXIF/メタデータ解析
+- ✨ 連番画像自動グループ化対応
+- ✨ CLI + シェルスクリプトでの簡単実行
+
+## ライセンス
+
+MIT License
+
+## 作者
+
+DaVinci VLOG Generator Contributors
+
+## 🤝 コントリビューション
+
+プルリクエストやイシューの報告を歓迎します！
+
+### 開発に参加するには
+1. このリポジトリをフォーク
+2. 機能ブランチを作成 (`git checkout -b feature/new-feature`)
+3. 変更をコミット (`git commit -m 'Add new feature'`)
+4. ブランチにプッシュ (`git push origin feature/new-feature`)
+5. プルリクエストを作成
+
+### 報告・相談
+- **バグ報告**: Issues でバグの詳細をご報告ください
+- **機能提案**: Issues で新機能のアイデアをご提案ください
+- **質問**: Discussions で技術的な質問をお気軽にどうぞ
+
+### 開発環境
+- Python 3.9以降
+- DaVinci Resolve 17以降
+- 仮想環境での開発を推奨
+
+詳細な開発ガイドラインは [CLAUDE.md](./CLAUDE.md) をご覧ください。

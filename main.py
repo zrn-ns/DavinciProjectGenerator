@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""
+DaVinci Resolve VLOG編集ユーティリティ
+
+指定されたディレクトリ内のメディアファイルを読み込み、
+撮影日時順にDaVinci Resolveのタイムラインに配置します。
+"""
+
+import sys
+import os
+from pathlib import Path
+import click
+from typing import Optional
+
+from davinci_vlog.config import Config
+from davinci_vlog.media_loader import MediaLoader
+from davinci_vlog.timeline_generator import TimelineGenerator
+
+
+@click.command()
+@click.option(
+    '--media-dir', '-d',
+    type=click.Path(exists=True, file_okay=False, dir_okay=True, path_type=Path),
+    prompt='メディアファイルが入っているディレクトリを指定してください',
+    help='メディアファイルが入っているディレクトリ'
+)
+@click.option(
+    '--project-name', '-p',
+    type=str,
+    prompt='DaVinci Resolveプロジェクト名を入力してください',
+    help='DaVinci Resolveプロジェクト名'
+)
+@click.option(
+    '--timeline-name', '-t',
+    type=str,
+    default=None,
+    help='タイムライン名（省略時は現在日時）'
+)
+@click.option(
+    '--still-duration', '-s',
+    type=float,
+    default=None,
+    help='静止画の表示時間（秒）'
+)
+@click.option(
+    '--config', '-c',
+    type=click.Path(exists=False, file_okay=True, dir_okay=False, path_type=Path),
+    default=None,
+    help='設定ファイルのパス'
+)
+@click.option(
+    '--save-config',
+    is_flag=True,
+    help='現在の設定をファイルに保存'
+)
+@click.option(
+    '--dry-run',
+    is_flag=True,
+    help='実行せずにファイルリストのみ表示'
+)
+def main(
+    media_dir: Path,
+    project_name: str,
+    timeline_name: Optional[str],
+    still_duration: Optional[float],
+    config: Optional[Path],
+    save_config: bool,
+    dry_run: bool
+):
+    """
+    DaVinci Resolve VLOG編集ユーティリティ
+    
+    指定されたディレクトリ内のメディアファイルを読み込み、
+    撮影日時順にDaVinci Resolveのタイムラインに配置します。
+    """
+    print("="*60)
+    print("DaVinci Resolve VLOG編集ユーティリティ")
+    print("="*60)
+    
+    # 設定を読み込み
+    config_obj = Config(config)
+    
+    # コマンドラインオプションで設定を上書き
+    if still_duration is not None:
+        config_obj.set('still_image_duration', still_duration)
+    
+    # 設定を保存
+    if save_config:
+        config_obj.save()
+        print(f"\n設定を保存しました: {config_obj.config_path}")
+    
+    # 設定内容を表示
+    print(f"\n[設定]")
+    print(f"  メディアディレクトリ: {media_dir}")
+    print(f"  プロジェクト名: {project_name}")
+    print(f"  タイムライン名: {timeline_name or '自動生成'}")
+    print(f"  静止画表示時間: {config_obj.get('still_image_duration')}秒")
+    print(f"  タイムゾーン: {config_obj.get('timezone')}")
+    
+    # メディアファイルを読み込み
+    print(f"\n[メディアファイルの読み込み]")
+    loader = MediaLoader(config_obj.config)
+    
+    try:
+        media_files = loader.load_directory(media_dir)
+    except Exception as e:
+        print(f"\nエラー: {e}")
+        sys.exit(1)
+    
+    if not media_files:
+        print("\nメディアファイルが見つかりませんでした")
+        sys.exit(1)
+    
+    print(f"\n合計 {len(media_files)} 個のメディアファイルを見つけました")
+    
+    # ファイルタイプごとの統計
+    image_count = sum(1 for mf in media_files if mf.file_type == 'image')
+    video_count = sum(1 for mf in media_files if mf.file_type == 'video')
+    print(f"  静止画: {image_count}個")
+    print(f"  動画: {video_count}個")
+    
+    # ドライランモード
+    if dry_run:
+        print(f"\n[ドライランモード] ファイルリスト:")
+        for i, mf in enumerate(media_files, 1):
+            datetime_str = mf.datetime.strftime('%Y-%m-%d %H:%M:%S') if mf.datetime else '日時不明'
+            duration_str = f" (長さ: {mf.duration:.1f}秒)" if mf.duration else ""
+            print(f"  {i:3d}. [{mf.file_type:5s}] {datetime_str} - {mf.file_path.name}{duration_str}")
+        
+        # 日付ごとの統計を表示
+        grouped = loader.group_by_date(media_files)
+        if grouped:
+            print(f"\n[日付ごとの統計]")
+            for date_key in sorted(grouped.keys()):
+                files = grouped[date_key]
+                print(f"  {date_key}: {len(files)}個")
+        
+        print("\nドライランモードのため、実際の処理は実行されませんでした")
+        return
+    
+    # DaVinci Resolveでタイムラインを生成
+    print(f"\n[DaVinci Resolveタイムライン生成]")
+    
+    try:
+        generator = TimelineGenerator(config_obj)
+        success = generator.generate(media_files, project_name, timeline_name)
+        
+        if success:
+            print("\n✅ タイムラインの生成が完了しました！")
+            print("DaVinci Resolveでプロジェクトを確認してください。")
+        else:
+            print("\n❌ タイムラインの生成に失敗しました")
+            sys.exit(1)
+            
+    except RuntimeError as e:
+        print(f"\nエラー: {e}")
+        print("\nDaVinci Resolveが起動していることを確認してください。")
+        print("また、DaVinci ResolveのPython APIが正しくインストールされているか確認してください。")
+        sys.exit(1)
+    except Exception as e:
+        print(f"\n予期しないエラーが発生しました: {e}")
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()

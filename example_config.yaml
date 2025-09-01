@@ -1,0 +1,36 @@
+# DaVinci Resolve VLOG編集ユーティリティ 設定ファイル例
+
+# 静止画の表示時間（秒）
+still_image_duration: 3.0
+
+# タイムライン設定
+timeline:
+  # フレームレート
+  fps: 30
+  # 解像度
+  resolution:
+    width: 1920
+    height: 1080
+
+# メディアファイル設定
+media:
+  # サポートされる画像形式
+  supported_image_formats:
+    - .jpg
+    - .jpeg
+    - .png
+    - .tiff
+    - .bmp
+  # サポートされる動画形式
+  supported_video_formats:
+    - .mp4
+    - .mov
+    - .avi
+    - .mkv
+    - .m4v
+
+# タイムゾーン（例: Asia/Tokyo, America/New_York, Europe/London）
+timezone: Asia/Tokyo
+
+# 撮影日時でソートするか
+sort_by_datetime: true
