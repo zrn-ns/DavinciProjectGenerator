@@ -1,14 +1,5 @@
 # DaVinci Resolve VLOG編集ユーティリティ 設定ファイル例
 
-# タイムライン設定
-timeline:
-  # フレームレート
-  fps: 30
-  # 解像度
-  resolution:
-    width: 1920
-    height: 1080
-
 # メディアファイル設定
 media:
   # サポートされる画像形式

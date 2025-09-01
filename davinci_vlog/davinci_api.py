@@ -147,16 +147,12 @@ class DaVinciResolveAPI:
         
         return False
     
-    def create_timeline(self, timeline_name: str, fps: float = 30.0, 
-                       width: int = 1920, height: int = 1080) -> bool:
+    def create_timeline(self, timeline_name: str) -> bool:
         """
         タイムラインを作成
         
         Args:
             timeline_name: タイムライン名
-            fps: フレームレート
-            width: 解像度（幅）
-            height: 解像度（高さ）
         
         Returns:
             成功した場合True
@@ -164,25 +160,11 @@ class DaVinciResolveAPI:
         if not self.project:
             raise RuntimeError("プロジェクトが開かれていません")
         
-        # タイムライン設定
-        timeline_settings = {
-            'timelineName': timeline_name,
-            'timelineFrameRate': str(fps),
-            'timelineResolutionWidth': str(width),
-            'timelineResolutionHeight': str(height),
-        }
-        
-        # 新しいタイムラインを作成
+        # 新しいタイムラインを作成（DaVinci Resolveのデフォルト設定を使用）
         self.timeline = self.media_pool.CreateEmptyTimeline(timeline_name)
         
         if self.timeline:
-            # タイムライン設定を適用
-            self.project.SetSetting('timelineFrameRate', str(fps))
-            self.project.SetSetting('timelineResolutionWidth', str(width))
-            self.project.SetSetting('timelineResolutionHeight', str(height))
-            
-            print(f"タイムライン '{timeline_name}' を作成しました")
-            print(f"  FPS: {fps}, 解像度: {width}x{height}")
+            print(f"タイムライン '{timeline_name}' を作成しました（デフォルト設定使用）")
             return True
         
         return False

@@ -10,13 +10,6 @@ class Config:
     """アプリケーション設定を管理するクラス"""
     
     DEFAULT_CONFIG = {
-        'timeline': {
-            'fps': 30,  # フレームレート
-            'resolution': {
-                'width': 1920,
-                'height': 1080
-            }
-        },
         'media': {
             'supported_image_formats': ['.jpg', '.jpeg', '.png', '.tiff', '.bmp'],
             'supported_video_formats': ['.mp4', '.mov', '.avi', '.mkv', '.m4v']

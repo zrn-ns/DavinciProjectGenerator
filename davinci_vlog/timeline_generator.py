@@ -57,14 +57,8 @@ class TimelineGenerator:
                 print("メディアファイルのインポートに失敗しました")
                 return False
             
-            # タイムラインを作成
-            timeline_config = self.config.get('timeline', {})
-            fps = timeline_config.get('fps', 30)
-            resolution = timeline_config.get('resolution', {})
-            width = resolution.get('width', 1920)
-            height = resolution.get('height', 1080)
-            
-            if not self.davinci_api.create_timeline(timeline_name, fps, width, height):
+            # タイムラインを作成（デフォルト設定使用）
+            if not self.davinci_api.create_timeline(timeline_name):
                 print("タイムラインの作成に失敗しました")
                 return False
             
