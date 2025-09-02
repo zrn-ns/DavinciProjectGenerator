@@ -40,7 +40,7 @@ poetry.lock
 
 # Config
 *.yaml
-!example_config.yaml
+!default_config.yaml
 
 # Test files
 test_media/

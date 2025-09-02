@@ -10,22 +10,35 @@ import json
 class Config:
     """アプリケーション設定を管理するクラス"""
     
-    DEFAULT_CONFIG = {
-        'davinci_resolve': {
-            'auto_launch_headless': True,  # ヘッドレス自動起動
-            'launch_timeout': 30  # 起動待機時間（秒）
-        },
-        'media': {
-            'supported_image_formats': ['.jpg', '.jpeg', '.png', '.tiff', '.bmp'],
-            'supported_video_formats': ['.mp4', '.mov', '.avi', '.mkv', '.m4v']
-        },
-        'timezone': 'Asia/Tokyo',  # デフォルトタイムゾーン
-        'sort_by_datetime': True,  # 撮影日時でソートするか
-        'tracks': {
-            'split_by_device': True,  # 機材ごとに色分けするか（デフォルト有効）
-            'default_track_name': 'その他'  # デフォルトトラック名
+    @classmethod
+    def _load_default_config(cls) -> Dict[str, Any]:
+        """デフォルト設定ファイルを読み込む"""
+        default_config_path = Path(__file__).parent.parent / 'default_config.yaml'
+        try:
+            with open(default_config_path, 'r', encoding='utf-8') as f:
+                config = yaml.safe_load(f)
+                if config:
+                    return config
+        except Exception as e:
+            print(f"⚠️ デフォルト設定ファイルの読み込みに失敗: {e}")
+        
+        # フォールバック用のミニマム設定
+        return {
+            'davinci_resolve': {
+                'auto_launch_headless': True,
+                'launch_timeout': 30
+            },
+            'media': {
+                'supported_image_formats': ['.jpg', '.jpeg', '.png', '.tiff', '.bmp'],
+                'supported_video_formats': ['.mp4', '.mov', '.avi', '.mkv', '.m4v']
+            },
+            'timezone': 'Asia/Tokyo',
+            'sort_by_datetime': True,
+            'tracks': {
+                'split_by_device': True,
+                'default_track_name': 'その他'
+            }
         }
-    }
     
     def __init__(self, config_path: Path = None):
         """
@@ -36,7 +49,7 @@ class Config:
         """
         self.config_path = config_path or Path.home() / '.davinci_vlog' / 'config.yaml'
         self.was_path_specified = config_path is not None
-        self.config = self.DEFAULT_CONFIG.copy()
+        self.config = self._load_default_config()
         self.load()
     
     def load(self) -> None:
@@ -65,7 +78,7 @@ class Config:
                 print(json.dumps(self.config, indent=2, ensure_ascii=False))
         else:
             print(f"ℹ️  設定ファイルが見つかりません")
-            print("📋 デフォルト設定を使用します:")
+            print("📋 default_config.yamlからデフォルト設定を使用します:")
             print(json.dumps(self.config, indent=2, ensure_ascii=False))
     
     def save(self) -> None:

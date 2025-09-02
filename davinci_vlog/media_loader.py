@@ -217,15 +217,18 @@ class MediaFile:
         Returns:
             機材名文字列
         """
+        # tracksがNoneの場合の対処
+        tracks_config = config.get('tracks') or {}
+        
         if not self.device_info:
             # 機材情報がない場合はデフォルト名を返す
-            return config.get('tracks', {}).get('default_track_name', 'その他')
+            return tracks_config.get('default_track_name', 'その他')
         
         device_key = self.device_info.get('device_name', '')
         
         # カスタムマッピングがあれば使用
-        device_mapping = config.get('tracks', {}).get('device_name_mapping', {})
-        if device_key in device_mapping:
+        device_mapping = tracks_config.get('device_name_mapping') or {}
+        if device_mapping and device_key in device_mapping:
             return device_mapping[device_key]
         
         # マッピングがなければ機材名をそのまま使用
@@ -233,7 +236,7 @@ class MediaFile:
             return device_key
         
         # 機材名が空の場合はデフォルト名を返す
-        return config.get('tracks', {}).get('default_track_name', 'その他')
+        return tracks_config.get('default_track_name', 'その他')
 
 
 class MediaLoader:

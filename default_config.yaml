@@ -50,16 +50,14 @@ tracks:
     - pattern: "^IMG_\\d{4}\\.(MOV|MP4)$"
       device_name: "iPhone/iPad"
     
-    # GoPro
-    - pattern: "^(GH|GP|GX)\\d{6}\\.(MP4|MOV)$"
-      device_name: "GoPro"
-    - pattern: "^GOPR\\d{4}\\.(MP4|MOV)$"
-      device_name: "GoPro"
-    
-    # DJI (ドローン/アクションカメラ)
-    - pattern: "^DJI_\\d{4}\\.(MP4|MOV)$"
-      device_name: "DJI"
-    
+    # DJI Pocket 3
+    - pattern: "^DJI_\\d{14}_\\d{4}_D\\.(MP4|MOV)$"
+      device_name: "DJI Pocket 3"
+
+    # DJI Action シリーズ
+    - pattern: "^DJI_ACTION_\\d{4}\\.(MP4|MOV)$"
+      device_name: "DJI Action"
+
     # Sony
     - pattern: "^(C\\d{4}|DSC\\d{5})\\.(MP4|MOV)$"
       device_name: "Sony"
@@ -68,13 +66,5 @@ tracks:
     - pattern: "^MVI_\\d{4}\\.(MOV|MP4)$"
       device_name: "Canon"
     
-    # Panasonic
-    - pattern: "^P\\d{7}\\.(MP4|MOV)$"
-      device_name: "Panasonic"
-    
-    # Insta360
-    - pattern: "^(VID|LRV)_\\d{8}_\\d{6}.*\\.(MP4|MOV|INSV)$"
-      device_name: "Insta360"
-  
   # デフォルトトラック名（機材情報が取得できない場合）
   default_track_name: "その他"
