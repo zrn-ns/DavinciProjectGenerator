@@ -96,7 +96,7 @@ def main(
     print(f"  プロジェクト名: {project_name}")
     print(f"  タイムライン名: {timeline_name or '自動生成'}")
     print(f"  タイムゾーン: {config_obj.get('timezone')}")
-    print(f"  機材ごとにトラック分け: {'有効' if config_obj.config.get('tracks', {}).get('split_by_device', False) else '無効'}")
+    print(f"  機材ごとに色分け: {'有効' if config_obj.config.get('tracks', {}).get('split_by_device', False) else '無効'}")
     
     # メディアファイルを読み込み
     print(f"\n[メディアファイルの読み込み]")
@@ -137,7 +137,7 @@ def main(
                 files = grouped[date_key]
                 print(f"  {date_key}: {len(files)}個")
         
-        # 機材ごとの統計を表示（トラック分けが有効な場合）
+        # 機材ごとの統計を表示（色分けが有効な場合）
         if config_obj.config.get('tracks', {}).get('split_by_device', False):
             device_grouped = loader.group_by_device(media_files)
             if device_grouped:
