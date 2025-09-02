@@ -83,5 +83,6 @@ tracks:
     "DJI Action": "Lime"         # ライムでDJI Actionを識別（アクティブな印象）
     "Sony Video": "Orange"       # オレンジでSony動画を識別
     "SONY/ILCE-6700": "Apricot"  # アプリコットでSony静止画を識別（同系色で区別）
+    "FUJIFILM/X100VI": "Brown"   # ブラウンでX100VIの静止画を識別
     "Canon": "Chocolate"         # チョコレートでCanonを識別（伝統的なブランドカラー）
     "その他": "Tan"              # タンをデフォルトとして使用（目立たない中間色）

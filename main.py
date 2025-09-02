@@ -57,6 +57,11 @@ from davinci_vlog.timeline_generator import TimelineGenerator
     is_flag=True,
     help='撮影機材ごとにトラックを分ける'
 )
+@click.option(
+    '--skip-color-check',
+    is_flag=True,
+    help='カラーマッピングが存在しない機材の確認をスキップ（自動的にデフォルト色を使用）'
+)
 def main(
     media_dir: Path,
     project_name: str,
@@ -64,7 +69,8 @@ def main(
     config: Optional[Path],
     save_config: bool,
     dry_run: bool,
-    split_by_device: bool
+    split_by_device: bool,
+    skip_color_check: bool
 ):
     """
     DaVinci Resolve VLOG編集ユーティリティ
@@ -137,7 +143,7 @@ def main(
                 files = grouped[date_key]
                 print(f"  {date_key}: {len(files)}個")
         
-        # 機材ごとの統計を表示（色分けが有効な場合）
+            # 機材ごとの統計を表示（色分けが有効な場合）
         if config_obj.config.get('tracks', {}).get('split_by_device', False):
             device_grouped = loader.group_by_device(media_files)
             if device_grouped:
@@ -149,6 +155,41 @@ def main(
         print("\nドライランモードのため、実際の処理は実行されませんでした")
         return
     
+    # カラーマッピングの確認
+    if config_obj.config.get('tracks', {}).get('split_by_device', False) and not skip_color_check:
+        device_colors = config_obj.config.get('tracks', {}).get('device_colors', {})
+        detected_devices = set()
+        
+        for mf in media_files:
+            device_name = mf.get_device_name(config_obj.config)
+            detected_devices.add(device_name)
+        
+        missing_colors = []
+        for device in detected_devices:
+            if device not in device_colors:
+                missing_colors.append(device)
+        
+        if missing_colors:
+            print(f"\n⚠️  以下の機材にカラーマッピングが設定されていません:")
+            for device in sorted(missing_colors):
+                print(f"    • {device}")
+            print(f"\nこれらの機材はデフォルト色（Tan）が適用されます。")
+            print(f"設定を続行しますか？")
+            
+            while True:
+                response = input("続行する場合は 'y'、中止する場合は 'n' を入力してください: ").lower().strip()
+                if response == 'y':
+                    print("処理を続行します...")
+                    break
+                elif response == 'n':
+                    print("処理を中止しました。")
+                    print(f"default_config.yamlのdevice_colorsに以下の機材を追加してください:")
+                    for device in sorted(missing_colors):
+                        print(f'    "{device}": "色名"  # {device}を識別')
+                    return
+                else:
+                    print("'y' または 'n' を入力してください。")
+
     # DaVinci Resolveでタイムラインを生成
     print(f"\n[DaVinci Resolveタイムライン生成]")
     
