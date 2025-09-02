@@ -11,7 +11,7 @@ if [ ! -d "venv" ]; then
     echo "依存関係をインストール中..."
     source venv/bin/activate
     pip install --upgrade pip
-    pip install click Pillow python-dateutil pytz pyyaml exifread opencv-python
+    pip install click Pillow python-dateutil pytz pyyaml exifread opencv-python psutil
 else
     # 仮想環境をアクティベート
     source venv/bin/activate

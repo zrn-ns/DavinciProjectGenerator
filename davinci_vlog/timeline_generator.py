@@ -22,7 +22,7 @@ class TimelineGenerator:
             config: 設定オブジェクト
         """
         self.config = config
-        self.davinci_api = DaVinciResolveAPI()
+        self.davinci_api = DaVinciResolveAPI(config=config)
     
     def generate(self, media_files: List[MediaFile], project_name: str, 
                 timeline_name: str = None) -> bool:

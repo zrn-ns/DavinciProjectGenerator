@@ -10,6 +10,10 @@ class Config:
     """アプリケーション設定を管理するクラス"""
     
     DEFAULT_CONFIG = {
+        'davinci_resolve': {
+            'auto_launch_headless': True,  # ヘッドレス自動起動
+            'launch_timeout': 30  # 起動待機時間（秒）
+        },
         'media': {
             'supported_image_formats': ['.jpg', '.jpeg', '.png', '.tiff', '.bmp'],
             'supported_video_formats': ['.mp4', '.mov', '.avi', '.mkv', '.m4v']

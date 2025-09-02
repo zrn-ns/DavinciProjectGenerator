@@ -6,9 +6,20 @@ DaVinci ResolveのPython APIを使用してプロジェクトを操作
 
 import sys
 import os
+import subprocess
+import psutil
+import time
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 from datetime import datetime
+
+from .config import Config
+
+
+# 定数定義
+DEFAULT_INITIALIZATION_WAIT_TIME = 12  # 初期化待機時間（秒）
+DEFAULT_RETRY_COUNT = 10  # API接続リトライ回数
+DEFAULT_RETRY_INTERVAL = 1  # リトライ間隔（秒）
 
 
 class DaVinciResolveAPI:
@@ -18,15 +29,109 @@ class DaVinciResolveAPI:
     Note: DaVinci Resolveが起動している必要があります
     """
     
-    def __init__(self):
-        """コンストラクタ"""
+    def __init__(self, config: Config = None, auto_launch_resolve: bool = None):
+        """
+        コンストラクタ
+        
+        Args:
+            config: 設定オブジェクト
+            auto_launch_resolve: DaVinci Resolveが起動していない場合に自動で起動するか
+                                （設定ファイルの値を上書きする場合に指定）
+        """
         self.resolve = None
         self.project_manager = None
         self.project = None
         self.media_pool = None
         self.timeline = None
         
+        # 設定を取得
+        self.config = config or Config()
+        
+        # 自動起動設定の決定（引数 > 設定ファイル > デフォルトTrue）
+        if auto_launch_resolve is not None:
+            self.auto_launch_resolve = auto_launch_resolve
+        else:
+            self.auto_launch_resolve = self.config.get('davinci_resolve.auto_launch_headless', True)
+        
+        # 起動タイムアウト設定
+        self.launch_timeout = self.config.get('davinci_resolve.launch_timeout', 30)
+        
         self._initialize_api()
+    
+    def _is_davinci_resolve_running(self) -> bool:
+        """
+        DaVinci Resolveが起動しているかチェック
+        
+        Returns:
+            起動している場合True
+        """
+        try:
+            for proc in psutil.process_iter(['name', 'exe']):
+                proc_name = proc.info.get('name', '')
+                proc_exe = proc.info.get('exe', '')
+                
+                # プロセス名または実行ファイルパスでDaVinci Resolveを検出
+                if proc_name and proc_name.lower() == 'resolve':
+                    print(f"✅ DaVinci Resolveプロセスを検出: {proc_name}")
+                    return True
+                if proc_exe and 'davinci resolve' in proc_exe.lower():
+                    print(f"✅ DaVinci Resolveプロセスを検出: {proc_exe}")
+                    return True
+                    
+        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.Error):
+            pass
+        return False
+    
+    def _launch_davinci_resolve(self) -> bool:
+        """
+        DaVinci Resolveを起動
+        
+        Returns:
+            起動に成功した場合True
+        """
+        print("🚀 DaVinci Resolveを起動中...")
+        
+        try:
+            # プラットフォームごとの実行ファイルパスを定義
+            if sys.platform == 'darwin':  # macOS
+                resolve_path = '/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/MacOS/Resolve'
+                args = [resolve_path]
+            elif sys.platform == 'win32':  # Windows
+                resolve_path = r'C:\Program Files\Blackmagic Design\DaVinci Resolve\Resolve.exe'
+                args = [resolve_path]
+            else:  # Linux
+                resolve_path = '/opt/resolve/bin/resolve'
+                args = [resolve_path]
+            
+            # 実行ファイルの存在チェック
+            if not os.path.exists(resolve_path):
+                print(f"❌ DaVinci Resolve実行ファイルが見つかりません: {resolve_path}")
+                return False
+            
+            # 通常モードで起動
+            print(f"   実行コマンド: {' '.join(args)}")
+            subprocess.Popen(args)
+            
+            # 起動待機
+            print("⏳ DaVinci Resolveの起動を待機中...")
+            for i in range(self.launch_timeout):  # 設定に基づく待機時間
+                time.sleep(1)
+                if self._is_davinci_resolve_running():
+                    print(f"✅ DaVinci Resolveが起動しました ({i+1}秒)")
+                    # ローンチ画面と初期化のため長めに待機
+                    print("⏳ DaVinci Resolveの初期化を待機中（ローンチ画面処理）...")
+                    time.sleep(DEFAULT_INITIALIZATION_WAIT_TIME)
+                    return True
+                
+                if i % 5 == 4:  # 5秒ごとに進捗表示
+                    print(f"   起動待機中... ({i+1}/{self.launch_timeout}秒)")
+            
+            print("❌ DaVinci Resolveの起動がタイムアウトしました")
+            return False
+            
+        except Exception as e:
+            print(f"❌ DaVinci Resolve起動エラー: {e}")
+            return False
     
     def _initialize_api(self) -> None:
         """
@@ -35,6 +140,21 @@ class DaVinciResolveAPI:
         DaVinci ResolveのPython APIモジュールをインポート
         """
         try:
+            # DaVinci Resolveの起動状態をチェック
+            if not self._is_davinci_resolve_running():
+                if self.auto_launch_resolve:
+                    print("ℹ️  DaVinci Resolveが起動していません")
+                    if not self._launch_davinci_resolve():
+                        raise RuntimeError(
+                            "DaVinci Resolveの自動起動に失敗しました。\n"
+                            "手動でDaVinci Resolveを起動してから再実行してください。"
+                        )
+                else:
+                    raise RuntimeError(
+                        "DaVinci Resolveが起動していません。\n"
+                        "DaVinci Resolveを起動してから再実行してください。"
+                    )
+            
             # DaVinci Resolve APIのパスを設定
             # macOSの場合
             if sys.platform == 'darwin':
@@ -64,16 +184,24 @@ class DaVinciResolveAPI:
             # DaVinciResolveScriptモジュールをインポート
             import DaVinciResolveScript as dvr
             
-            # Resolveオブジェクトを取得
-            self.resolve = dvr.scriptapp('Resolve')
+            # Resolveオブジェクトを取得（設定可能なリトライ回数）
+            for attempt in range(DEFAULT_RETRY_COUNT):
+                self.resolve = dvr.scriptapp('Resolve')
+                if self.resolve is not None:
+                    break
+                
+                if attempt < DEFAULT_RETRY_COUNT - 1:
+                    print(f"⏳ DaVinci Resolve APIへの接続を再試行中... ({attempt + 1}/{DEFAULT_RETRY_COUNT})")
+                    time.sleep(DEFAULT_RETRY_INTERVAL)
             
             if self.resolve is None:
                 raise RuntimeError(
-                    "DaVinci Resolveに接続できませんでした。\n"
-                    "DaVinci Resolveが起動していることを確認してください。"
+                    "DaVinci Resolve APIに接続できませんでした。\n"
+                    "DaVinci Resolveが正常に起動していることを確認してください。"
                 )
             
             self.project_manager = self.resolve.GetProjectManager()
+            print("✅ DaVinci Resolve APIに接続しました")
             
         except ImportError as e:
             raise RuntimeError(

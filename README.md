@@ -9,6 +9,7 @@
 - **機材別トラック分け**: 撮影機材ごとに自動でトラックを分割
   - 画像: EXIF情報から機材を自動検出
   - 動画: ファイル名パターンから機材を推測（NEW）
+- **自動起動機能**: DaVinci Resolve未起動時の自動起動（NEW）
 - **設定管理**: YAML設定ファイルによる柔軟なカスタマイズ
 - **CLI/シェルスクリプト**: 簡単な実行環境
 
@@ -21,6 +22,7 @@
 - ⚙️ YAML設定ファイルによる柔軟なカスタマイズ
 - 📁 サブディレクトリを含めた再帰的なファイル検索
 - 🎨 DaVinci Resolve APIを使用した直接連携
+- 🚀 DaVinci Resolve未起動時の自動起動
 
 ## サポートされるファイル形式
 
@@ -58,10 +60,12 @@ poetry install
 ### 2. pipを使用する場合
 
 ```bash
-pip install Pillow python-dateutil pytz click pyyaml exifread opencv-python
+pip install Pillow python-dateutil pytz click pyyaml exifread opencv-python psutil
 ```
 
 ## DaVinci Resolveの設定
+
+### 🔧 基本設定
 
 DaVinci ResolveのPython APIを有効にする必要があります：
 
@@ -70,6 +74,30 @@ DaVinci ResolveのPython APIを有効にする必要があります：
 3. `System` タブを選択
 4. `General` セクションで `External scripting using` を `Local` に設定
 5. DaVinci Resolveを再起動
+
+### 🚀 自動起動機能
+
+**v0.2.1の新機能**: DaVinci Resolveが起動していない場合、自動で起動します。
+
+#### 設定オプション
+
+`example_config.yaml`または自分の設定ファイルで制御できます：
+
+```yaml
+# DaVinci Resolve設定
+davinci_resolve:
+  # DaVinci Resolveが起動していない場合に自動で起動するか
+  auto_launch_headless: true  # デフォルト: true
+  # 起動待機時間（秒）
+  launch_timeout: 30  # デフォルト: 30秒
+```
+
+#### 自動起動の利点
+
+- **完全自動化**: 手動でDaVinci Resolveを起動する必要がない
+- **ワンコマンド実行**: スクリプト実行から完了まで一切の手動操作不要
+- **時間短縮**: 起動忘れによる待機時間を排除
+- **確実な実行**: プロセス検出とリトライ機構による安定動作
 
 ## 使い方
 

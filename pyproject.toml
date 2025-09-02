@@ -21,6 +21,7 @@ click = "^8.1.0"
 pyyaml = "^6.0"
 exifread = "^3.0.0"
 opencv-python = "^4.8.0"
+psutil = "^5.9.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0.0"

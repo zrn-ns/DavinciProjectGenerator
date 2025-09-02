@@ -1,5 +1,12 @@
 # DaVinci Resolve VLOG編集ユーティリティ 設定ファイル例
 
+# DaVinci Resolve設定
+davinci_resolve:
+  # DaVinci Resolveが起動していない場合に自動で起動するか
+  auto_launch_headless: true
+  # 起動待機時間（秒）
+  launch_timeout: 30
+
 # メディアファイル設定
 media:
   # サポートされる画像形式
