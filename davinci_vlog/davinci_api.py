@@ -455,52 +455,66 @@ class DaVinciResolveAPI:
         total_added = 0
         timeline_items = []
         
-        # 機材名でソートして処理（安定した順序を保つため）
-        for device_name in sorted(clips_by_track.keys()):
-            clips_info = clips_by_track[device_name]
-            if not clips_info:
-                continue
-            
-            print(f"\n📷 {device_name} ({len(clips_info)}個のクリップ)")
-            
-            added_in_device = 0
+        # すべてのクリップを元の順序（日時順）のまま処理
+        # 機材ごとのクリップを元の順序で結合
+        all_clips_with_device = []
+        for device_name, clips_info in clips_by_track.items():
             for clip_info in clips_info:
-                file_path = clip_info['file_path']
-                file_name = file_path.split('/')[-1]
-                
-                # クリップを検索
-                clip = None
-                for key in [file_path, file_name]:
-                    if key in clip_map:
-                        clip = clip_map[key]
-                        break
-                
-                if clip:
-                    try:
-                        # クリップをタイムラインに追加
-                        result = self.media_pool.AppendToTimeline([clip])
-                        
-                        if result:
-                            timeline_items.extend(result)
-                            added_in_device += 1
-                            print(f"    ✅ {file_name}")
-                        else:
-                            print(f"    ❌ {file_name} (追加失敗)")
-                    except Exception as e:
-                        print(f"    ❌ {file_name} (エラー: {e})")
-                else:
-                    print(f"    ❌ {file_name} (クリップ未発見)")
+                all_clips_with_device.append((device_name, clip_info))
+        
+        # 元の日時順でソート（datetime フィールドでソート）
+        all_clips_with_device.sort(key=lambda x: x[1].get('datetime') or datetime.min)
+        
+        # 機材ごとのカウンタ
+        device_counts = {}
+        
+        # 日時順で処理
+        for device_name, clip_info in all_clips_with_device:
+            file_path = clip_info['file_path']
+            file_name = file_path.split('/')[-1]
             
-            print(f"    → {added_in_device}個を追加 [機材: {device_name}]")
-            total_added += added_in_device
+            # 機材ごとのカウント
+            if device_name not in device_counts:
+                device_counts[device_name] = 0
+            
+            # クリップを検索
+            clip = None
+            for key in [file_path, file_name]:
+                if key in clip_map:
+                    clip = clip_map[key]
+                    break
+            
+            if clip:
+                try:
+                    # クリップをタイムラインに追加
+                    result = self.media_pool.AppendToTimeline([clip])
+                    
+                    if result:
+                        timeline_items.extend(result)
+                        device_counts[device_name] += 1
+                        total_added += 1
+                        datetime_str = clip_info.get('datetime').strftime('%Y-%m-%d %H:%M:%S') if clip_info.get('datetime') else '不明'
+                        print(f"    ✅ [{datetime_str}] {file_name} ({device_name})")
+                    else:
+                        print(f"    ❌ {file_name} (追加失敗)")
+                except Exception as e:
+                    print(f"    ❌ {file_name} (エラー: {e})")
+            else:
+                print(f"    ❌ {file_name} (クリップ未発見)")
         
         print(f"\n📊 合計: {total_added}個のクリップをタイムラインに追加")
+        
+        # 機材ごとの集計を表示
+        if device_counts:
+            print(f"\n📷 機材ごとの内訳:")
+            for device_name in sorted(device_counts.keys()):
+                print(f"    {device_name}: {device_counts[device_name]}個")
         
         if total_added > 0:
             # タイムライン上のクリップに色を設定
             self._assign_clip_colors(clips_by_track, device_colors)
         
-        print(f"🎨 機材ごとにカラーフラグで色分けされています:")
+        print(f"\n🎨 機材ごとにカラーフラグで色分けされています:")
         for device_name, color in device_colors.items():
             if device_name in clips_by_track:
                 print(f"     📸 {device_name}: {color}")
