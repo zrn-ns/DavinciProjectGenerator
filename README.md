@@ -60,7 +60,23 @@ poetry install
 ### 2. pipを使用する場合
 
 ```bash
-pip install Pillow python-dateutil pytz click pyyaml exifread opencv-python psutil
+pip install -r requirements.txt
+```
+
+### 3. 開発環境のセットアップ
+
+```bash
+# リポジトリをクローン
+git clone <repository-url>
+cd davinci_project_gen
+
+# 仮想環境を作成
+python3 -m venv venv
+source venv/bin/activate  # Windowsの場合: venv\Scripts\activate
+
+# 依存関係をインストール
+pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
 ## DaVinci Resolveの設定
