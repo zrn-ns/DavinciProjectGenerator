@@ -436,17 +436,15 @@ class DaVinciResolveAPI:
                 if clip_name:
                     clip_map[clip_name] = clip
         
-        # 機材ごとの色分け設定（視認性の高い色を使用）
-        # 有効な色: ['Green', 'Blue', 'Yellow', 'Orange', 'Purple', 'Pink']
-        device_colors = {
-            'Sony': 'Orange',      # 目立つオレンジでSonyを識別
-            'iPhone/iPad': 'Purple',  # 鮮やかな紫でiPhone/iPadを識別
-            'Canon': 'Yellow',     # 明るい黄色でCanonを識別
-            'Nikon': 'Blue',       # 青でNikonを識別
-            'GoPro': 'Green',      # 緑でGoProを識別
-            'DJI': 'Pink',         # ピンクでDJIを識別
-            'その他': 'Pink'        # 目立つピンクでその他を識別
+        # 機材ごとの色分け設定を設定ファイルから取得
+        # デフォルト値（設定ファイルに記載がない場合）
+        default_device_colors = {
+            'その他': 'Pink'
         }
+        
+        # 設定ファイルから色分け設定を読み込み
+        tracks_config = self.config.config.get('tracks') or {}
+        device_colors = tracks_config.get('device_colors') or default_device_colors
         
         # タイムライン作成後にカラー設定を行う
         

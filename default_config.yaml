@@ -50,6 +50,10 @@ tracks:
     - pattern: "^IMG_\\d{4}\\.(MOV|MP4)$"
       device_name: "iPhone/iPad"
     
+    # BlackmagicCamApp (iPhone/iPad上のBlackmagic Camera)
+    - pattern: "^A\\d{3}_\\d{8}_C\\d{3}\\.(mov|MOV|mp4|MP4)$"
+      device_name: "BlackmagicCamApp"
+    
     # DJI Pocket 3
     - pattern: "^DJI_\\d{14}_\\d{4}_D\\.(MP4|MOV)$"
       device_name: "DJI Pocket 3"
@@ -68,3 +72,17 @@ tracks:
     
   # デフォルトトラック名（機材情報が取得できない場合）
   default_track_name: "その他"
+  
+  # 機材ごとのクリップカラー設定
+  # 有効な色: Green, Blue, Yellow, Orange, Purple, Pink
+  device_colors:
+    Sony: "Orange"           # 目立つオレンジでSonyを識別
+    "iPhone/iPad": "Purple"  # 鮮やかな紫でiPhone/iPadを識別
+    Canon: "Yellow"          # 明るい黄色でCanonを識別
+    Nikon: "Blue"           # 青でNikonを識別
+    GoPro: "Green"          # 緑でGoProを識別
+    DJI: "Blue"             # 青でDJIを識別（汎用）
+    "DJI Pocket 3": "Yellow" # 黄色でDJI Pocket 3を識別
+    "DJI Action": "Green"    # 緑でDJI Actionを識別
+    BlackmagicCamApp: "Blue" # 青でBlackmagicCamAppを識別
+    その他: "Pink"           # 目立つピンクでその他を識別
