@@ -65,10 +65,22 @@ class TimelineGenerator:
             # クリップ情報を準備
             clips_info = self._prepare_clips_info(media_files)
             
-            # クリップをタイムラインに追加
-            if not self.davinci_api.add_clips_to_timeline(clips_info):
-                print("クリップの追加に失敗しました")
-                return False
+            # 機材ごとにトラックを分けるかどうかを確認
+            split_by_device = self.config.config.get('tracks', {}).get('split_by_device', False)
+            
+            if split_by_device:
+                # 機材ごとにクリップをグループ化
+                clips_by_device = self._group_clips_by_device(media_files, clips_info)
+                
+                # 機材別にマーカー付きでクリップを追加
+                if not self.davinci_api.add_clips_to_timeline_with_device_markers(clips_by_device):
+                    print("クリップの追加に失敗しました")
+                    return False
+            else:
+                # 従来の方法（単一トラックに追加）
+                if not self.davinci_api.add_clips_to_timeline(clips_info):
+                    print("クリップの追加に失敗しました")
+                    return False
             
             # プロジェクトを保存
             self.davinci_api.save_project()
@@ -117,6 +129,37 @@ class TimelineGenerator:
         
         print(f"📋 合計 {len(clips_info)} 個のクリップを準備しました\n")
         return clips_info
+    
+    def _group_clips_by_device(self, media_files: List[MediaFile], 
+                               clips_info: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+        """
+        クリップ情報を機材ごとにグループ化
+        
+        Args:
+            media_files: MediaFileオブジェクトのリスト
+            clips_info: クリップ情報のリスト
+        
+        Returns:
+            機材名をキーとしたクリップ情報の辞書
+        """
+        clips_by_device = {}
+        
+        print(f"\n📷 機材ごとにクリップをグループ化中...")
+        
+        # media_filesとclips_infoを対応付け
+        for media_file, clip_info in zip(media_files, clips_info):
+            device_name = media_file.get_device_name(self.config.config)
+            
+            if device_name not in clips_by_device:
+                clips_by_device[device_name] = []
+            
+            clips_by_device[device_name].append(clip_info)
+        
+        # グループ化の結果を表示
+        for device_name, clips in clips_by_device.items():
+            print(f"  📸 {device_name}: {len(clips)}個のクリップ")
+        
+        return clips_by_device
     
     def generate_with_transitions(self, media_files: List[MediaFile], 
                                  project_name: str, 

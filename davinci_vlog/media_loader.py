@@ -14,7 +14,7 @@ import pytz
 class MediaFile:
     """メディアファイルを表現するクラス"""
     
-    def __init__(self, file_path: Path, timezone: str = 'Asia/Tokyo'):
+    def __init__(self, file_path: Path, timezone: str = 'Asia/Tokyo', config: Dict[str, Any] = None):
         """
         コンストラクタ
         
@@ -24,10 +24,12 @@ class MediaFile:
         """
         self.file_path = file_path
         self.timezone = pytz.timezone(timezone)
+        self.config = config or {}
         self.file_type = self._determine_file_type()
         self.metadata = {}
         self.datetime = None
         self.duration = None
+        self.device_info = None  # 機材情報（Make/Model）
         
         self._load_metadata()
     
@@ -82,6 +84,16 @@ class MediaFile:
                         except ValueError:
                             continue
                 
+                # 機材情報の取得
+                make = tags.get('Image Make', '')
+                model = tags.get('Image Model', '')
+                if make or model:
+                    self.device_info = {
+                        'make': str(make).strip() if make else '',
+                        'model': str(model).strip() if model else '',
+                        'device_name': f"{str(make).strip()}/{str(model).strip()}".strip('/')
+                    }
+                
                 # その他のメタデータを保存
                 self.metadata['exif'] = {str(k): str(v) for k, v in tags.items()}
             
@@ -118,6 +130,9 @@ class MediaFile:
             # 動画ファイルにはEXIFがないため、ファイル名から日時を推測を試みる
             self._try_parse_datetime_from_filename()
             
+            # 動画ファイルの場合、ファイル名から機材情報を推測
+            self._try_detect_device_from_filename()
+            
         except Exception as e:
             print(f"動画メタデータの読み込みエラー ({self.file_path}): {e}")
     
@@ -143,6 +158,45 @@ class MediaFile:
                 except:
                     continue
     
+    def _try_detect_device_from_filename(self) -> None:
+        """ファイル名から機材を推測する"""
+        filename = self.file_path.name
+        
+        # 設定からファイル名パターンを取得
+        filename_patterns = self.config.get('tracks', {}).get('filename_device_patterns', [])
+        
+        if not filename_patterns:
+            # デフォルトパターンを使用
+            filename_patterns = [
+                {'pattern': r'^IMG_\d{4}\.(MOV|MP4)$', 'device_name': 'iPhone/iPad'},
+                {'pattern': r'^(GH|GP|GX)\d{6}\.(MP4|MOV)$', 'device_name': 'GoPro'},
+                {'pattern': r'^GOPR\d{4}\.(MP4|MOV)$', 'device_name': 'GoPro'},
+                {'pattern': r'^DJI_\d{4}\.(MP4|MOV)$', 'device_name': 'DJI'},
+                {'pattern': r'^(C\d{4}|DSC\d{5})\.(MP4|MOV)$', 'device_name': 'Sony'},
+                {'pattern': r'^MVI_\d{4}\.(MOV|MP4)$', 'device_name': 'Canon'},
+                {'pattern': r'^P\d{7}\.(MP4|MOV)$', 'device_name': 'Panasonic'},
+                {'pattern': r'^(VID|LRV)_\d{8}_\d{6}.*\.(MP4|MOV|INSV)$', 'device_name': 'Insta360'},
+            ]
+        
+        import re
+        for pattern_config in filename_patterns:
+            pattern = pattern_config.get('pattern', '')
+            device_name = pattern_config.get('device_name', '')
+            
+            if pattern and device_name:
+                try:
+                    if re.match(pattern, filename, re.IGNORECASE):
+                        self.device_info = {
+                            'make': '',
+                            'model': '',
+                            'device_name': device_name,
+                            'detected_from': 'filename'
+                        }
+                        print(f"  🎥 {filename} → {device_name} (ファイル名パターンで検出)")
+                        return
+                except re.error:
+                    continue
+    
     def to_dict(self) -> Dict[str, Any]:
         """辞書形式に変換"""
         return {
@@ -150,8 +204,36 @@ class MediaFile:
             'file_type': self.file_type,
             'datetime': self.datetime.isoformat() if self.datetime else None,
             'duration': self.duration,
-            'metadata': self.metadata
+            'metadata': self.metadata,
+            'device_info': self.device_info
         }
+    
+    def get_device_name(self, config: Dict[str, Any]) -> str:
+        """機材名を取得（設定に基づいてマッピング）
+        
+        Args:
+            config: 設定辞書
+        
+        Returns:
+            機材名文字列
+        """
+        if not self.device_info:
+            # 機材情報がない場合はデフォルト名を返す
+            return config.get('tracks', {}).get('default_track_name', 'その他')
+        
+        device_key = self.device_info.get('device_name', '')
+        
+        # カスタムマッピングがあれば使用
+        device_mapping = config.get('tracks', {}).get('device_name_mapping', {})
+        if device_key in device_mapping:
+            return device_mapping[device_key]
+        
+        # マッピングがなければ機材名をそのまま使用
+        if device_key:
+            return device_key
+        
+        # 機材名が空の場合はデフォルト名を返す
+        return config.get('tracks', {}).get('default_track_name', 'その他')
 
 
 class MediaLoader:
@@ -193,7 +275,7 @@ class MediaLoader:
         # サブディレクトリを含めて再帰的に検索
         for file_path in directory_path.rglob('*'):
             if file_path.is_file() and file_path.suffix.lower() in supported_formats:
-                media_file = MediaFile(file_path, self.timezone)
+                media_file = MediaFile(file_path, self.timezone, self.config)
                 media_files.append(media_file)
                 print(f"読み込み: {file_path.name}")
         
@@ -220,5 +302,24 @@ class MediaLoader:
                 if date_key not in grouped:
                     grouped[date_key] = []
                 grouped[date_key].append(media_file)
+        
+        return grouped
+    
+    def group_by_device(self, media_files: List[MediaFile]) -> Dict[str, List[MediaFile]]:
+        """
+        メディアファイルを機材ごとにグループ化
+        
+        Args:
+            media_files: MediaFileオブジェクトのリスト
+        
+        Returns:
+            機材名をキーとしたMediaFileリストの辞書
+        """
+        grouped = {}
+        for media_file in media_files:
+            device_name = media_file.get_device_name(self.config)
+            if device_name not in grouped:
+                grouped[device_name] = []
+            grouped[device_name].append(media_file)
         
         return grouped

@@ -187,39 +187,25 @@ class DaVinciResolveAPI:
         root_folder = self.media_pool.GetRootFolder()
         all_clips = root_folder.GetClipList()
         
-        # ファイルパスとクリップのマッピングを作成（複数の形式を試行）
+        # ファイルパスとクリップのマッピングを作成
         clip_map = {}
-        print(f"🔍 メディアプールから{len(all_clips)}個のクリップを検索中...")
-        
-        for i, clip in enumerate(all_clips, 1):
+        for clip in all_clips:
             clip_property = clip.GetClipProperty()
-            clip_name = clip.GetName()
-            
             if clip_property:
-                # 複数のパス形式を試す
                 file_path = clip_property.get('File Path', '')
                 file_name = clip_property.get('File Name', '')
+                clip_name = clip.GetName()
                 
-                print(f"  {i:3d}. クリップ名: {clip_name}")
+                # クリップをマッピング（複数のキーで検索できるようにする）
                 if file_path:
-                    print(f"       フルパス: {file_path}")
                     clip_map[file_path] = clip
-                    # ファイル名のみでもマップ
                     basename = file_path.split('/')[-1]
                     if basename:
                         clip_map[basename] = clip
-                        
                 if file_name:
-                    print(f"       ファイル名: {file_name}")
                     clip_map[file_name] = clip
-                    
-                # クリップ名でもマップ
                 if clip_name:
                     clip_map[clip_name] = clip
-            else:
-                print(f"  {i:3d}. クリップ名: {clip_name} (プロパティ取得失敗)")
-        
-        print(f"📋 マッピング作成完了: {len(clip_map)}個のエントリ\n")
         
         # クリップをタイムラインに追加
         timeline_items = []
@@ -241,7 +227,7 @@ class DaVinciResolveAPI:
             
             if clip:
                 try:
-                    # クリップをタイムラインに追加（従来の方法を使用）
+                    # クリップをタイムラインに追加
                     result = self.media_pool.AppendToTimeline([clip])
                     if result:
                         timeline_items.extend(result)
@@ -258,9 +244,6 @@ class DaVinciResolveAPI:
             else:
                 failed_count += 1
                 print(f"  ❌ {i+1:3d}. クリップ未発見: {file_name}")
-                # デバッグ情報
-                available_keys = list(clip_map.keys())[:5]  # 最初の5個のキーを表示
-                print(f"      利用可能なキーの例: {available_keys}")
         
         print(f"\n📊 結果: 成功={added_count}, 失敗={failed_count}, 合計={len(clips_info)}")
         
@@ -284,3 +267,184 @@ class DaVinciResolveAPI:
                 print("プロジェクトを保存しました")
             return result
         return False
+    
+    def add_clips_to_timeline_with_device_markers(self, clips_by_track: Dict[str, List[Dict[str, Any]]]) -> bool:
+        """
+        機材ごとにマーカーを付けてクリップを追加
+        
+        注：DaVinci Resolve APIの制限により、直接特定トラックへの配置が困難なため、
+        マーカーを使用して機材情報を記録します。
+        
+        Args:
+            clips_by_track: 機材名をキーとしたクリップ情報の辞書
+        
+        Returns:
+            成功した場合True
+        """
+        if not self.timeline:
+            raise RuntimeError("タイムラインが作成されていません")
+        
+        # メディアプールからクリップを取得
+        root_folder = self.media_pool.GetRootFolder()
+        all_clips = root_folder.GetClipList()
+        
+        # ファイルパスとクリップのマッピングを作成し、同時に機材名でクリップ名を更新
+        clip_map = {}
+        for clip in all_clips:
+            clip_property = clip.GetClipProperty()
+            if clip_property:
+                file_path = clip_property.get('File Path', '')
+                file_name = clip_property.get('File Name', '')
+                clip_name = clip.GetName()
+                
+                # クリップをマッピング
+                if file_path:
+                    clip_map[file_path] = clip
+                    basename = file_path.split('/')[-1]
+                    if basename:
+                        clip_map[basename] = clip
+                if file_name:
+                    clip_map[file_name] = clip
+                if clip_name:
+                    clip_map[clip_name] = clip
+        
+        # 機材ごとの色分け設定（視認性の高い色を使用）
+        # 有効な色: ['Green', 'Blue', 'Yellow', 'Orange', 'Purple', 'Pink']
+        device_colors = {
+            'Sony': 'Orange',      # 目立つオレンジでSonyを識別
+            'iPhone/iPad': 'Purple',  # 鮮やかな紫でiPhone/iPadを識別
+            'Canon': 'Yellow',     # 明るい黄色でCanonを識別
+            'Nikon': 'Blue',       # 青でNikonを識別
+            'GoPro': 'Green',      # 緑でGoProを識別
+            'DJI': 'Pink',         # ピンクでDJIを識別
+            'その他': 'Pink'        # 目立つピンクでその他を識別
+        }
+        
+        # タイムライン作成後にカラー設定を行う
+        
+        print(f"\n🎬 機材別にクリップを配置中...")
+        print(f"ℹ️  DaVinci Resolve APIの制限により、すべてのクリップはトラック1に配置されます")
+        print(f"ℹ️  機材情報は色分けで記録されます\n")
+        
+        total_added = 0
+        timeline_items = []
+        
+        # 機材名でソートして処理（安定した順序を保つため）
+        for device_name in sorted(clips_by_track.keys()):
+            clips_info = clips_by_track[device_name]
+            if not clips_info:
+                continue
+            
+            print(f"\n📷 {device_name} ({len(clips_info)}個のクリップ)")
+            
+            added_in_device = 0
+            for clip_info in clips_info:
+                file_path = clip_info['file_path']
+                file_name = file_path.split('/')[-1]
+                
+                # クリップを検索
+                clip = None
+                for key in [file_path, file_name]:
+                    if key in clip_map:
+                        clip = clip_map[key]
+                        break
+                
+                if clip:
+                    try:
+                        # クリップをタイムラインに追加
+                        result = self.media_pool.AppendToTimeline([clip])
+                        
+                        if result:
+                            timeline_items.extend(result)
+                            added_in_device += 1
+                            print(f"    ✅ {file_name}")
+                        else:
+                            print(f"    ❌ {file_name} (追加失敗)")
+                    except Exception as e:
+                        print(f"    ❌ {file_name} (エラー: {e})")
+                else:
+                    print(f"    ❌ {file_name} (クリップ未発見)")
+            
+            print(f"    → {added_in_device}個を追加 [機材: {device_name}]")
+            total_added += added_in_device
+        
+        print(f"\n📊 合計: {total_added}個のクリップをタイムラインに追加")
+        
+        if total_added > 0:
+            # タイムライン上のクリップに色を設定
+            self._assign_clip_colors(clips_by_track, device_colors)
+        
+        print(f"🎨 機材ごとにカラーフラグで色分けされています:")
+        for device_name, color in device_colors.items():
+            if device_name in clips_by_track:
+                print(f"     📸 {device_name}: {color}")
+        print(f"💡 ヒント: カラーフィルターを使って機材ごとにクリップを選択できます")
+        
+        return total_added > 0
+    
+    def _assign_clip_colors(self, clips_by_track: Dict[str, List[Dict[str, Any]]], 
+                           device_colors: Dict[str, str]) -> None:
+        """
+        タイムラインアイテムに機材ごとの色を設定
+        
+        Args:
+            clips_by_track: 機材名をキーとしたクリップ情報の辞書
+            device_colors: 機材名と色の対応辞書
+        """
+        if not self.timeline:
+            print("⚠️  タイムラインが利用できません")
+            return
+        
+        # タイムラインアイテムを取得
+        track_count = self.timeline.GetTrackCount("video")
+        print(f"\n🎨 タイムラインアイテムにカラー設定中... (ビデオトラック数: {track_count})")
+        
+        timeline_items = []
+        for track_index in range(1, track_count + 1):
+            track_items = self.timeline.GetItemListInTrack("video", track_index)
+            if track_items:
+                timeline_items.extend(track_items)
+        
+        print(f"📋 タイムラインアイテム数: {len(timeline_items)}")
+        
+        # クリップ情報を機材ごとに整理し、タイムラインアイテムとマッチング
+        clip_device_map = {}
+        for device_name, clips_info in clips_by_track.items():
+            for clip_info in clips_info:
+                file_name = clip_info['file_path'].split('/')[-1]
+                clip_device_map[file_name] = device_name
+        
+        # タイムラインアイテムにカラー設定
+        success_count = 0
+        for i, timeline_item in enumerate(timeline_items):
+            try:
+                # クリップ名を取得
+                item_name = timeline_item.GetName()
+                if not item_name:
+                    print(f"    ⚠️  アイテム{i+1}: 名前取得失敗")
+                    continue
+                
+                # 機材名を特定
+                device_name = None
+                for file_name, dev_name in clip_device_map.items():
+                    if file_name in item_name or item_name in file_name:
+                        device_name = dev_name
+                        break
+                
+                if not device_name:
+                    print(f"    ⚠️  アイテム{i+1} ({item_name}): 機材特定失敗")
+                    continue
+                
+                color = device_colors.get(device_name, 'Pink')  # デフォルトも有効な色名に変更
+                
+                # カラーを設定
+                if timeline_item.SetClipColor(color):
+                    success_count += 1
+                    print(f"    ✅ {item_name} → {color} ({device_name})")
+                else:
+                    print(f"    ⚠️  {item_name}: カラー設定失敗")
+                    
+            except Exception as e:
+                print(f"    ❌ アイテム{i+1}: 処理エラー - {e}")
+        
+        print(f"\n✅ カラー設定完了: {success_count}/{len(timeline_items)}個のアイテムに設定")

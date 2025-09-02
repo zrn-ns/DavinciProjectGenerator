@@ -52,13 +52,19 @@ from davinci_vlog.timeline_generator import TimelineGenerator
     is_flag=True,
     help='実行せずにファイルリストのみ表示'
 )
+@click.option(
+    '--split-by-device',
+    is_flag=True,
+    help='撮影機材ごとにトラックを分ける'
+)
 def main(
     media_dir: Path,
     project_name: str,
     timeline_name: Optional[str],
     config: Optional[Path],
     save_config: bool,
-    dry_run: bool
+    dry_run: bool,
+    split_by_device: bool
 ):
     """
     DaVinci Resolve VLOG編集ユーティリティ
@@ -73,6 +79,12 @@ def main(
     # 設定を読み込み
     config_obj = Config(config)
     
+    # コマンドラインオプションで設定を上書き
+    if split_by_device:
+        if 'tracks' not in config_obj.config:
+            config_obj.config['tracks'] = {}
+        config_obj.config['tracks']['split_by_device'] = True
+    
     # 設定を保存
     if save_config:
         config_obj.save()
@@ -84,6 +96,7 @@ def main(
     print(f"  プロジェクト名: {project_name}")
     print(f"  タイムライン名: {timeline_name or '自動生成'}")
     print(f"  タイムゾーン: {config_obj.get('timezone')}")
+    print(f"  機材ごとにトラック分け: {'有効' if config_obj.config.get('tracks', {}).get('split_by_device', False) else '無効'}")
     
     # メディアファイルを読み込み
     print(f"\n[メディアファイルの読み込み]")
@@ -113,7 +126,8 @@ def main(
         for i, mf in enumerate(media_files, 1):
             datetime_str = mf.datetime.strftime('%Y-%m-%d %H:%M:%S') if mf.datetime else '日時不明'
             duration_str = f" (長さ: {mf.duration:.1f}秒)" if mf.duration else ""
-            print(f"  {i:3d}. [{mf.file_type:5s}] {datetime_str} - {mf.file_path.name}{duration_str}")
+            device_str = f" [{mf.get_device_name(config_obj.config)}]" if split_by_device else ""
+            print(f"  {i:3d}. [{mf.file_type:5s}] {datetime_str} - {mf.file_path.name}{duration_str}{device_str}")
         
         # 日付ごとの統計を表示
         grouped = loader.group_by_date(media_files)
@@ -122,6 +136,15 @@ def main(
             for date_key in sorted(grouped.keys()):
                 files = grouped[date_key]
                 print(f"  {date_key}: {len(files)}個")
+        
+        # 機材ごとの統計を表示（トラック分けが有効な場合）
+        if config_obj.config.get('tracks', {}).get('split_by_device', False):
+            device_grouped = loader.group_by_device(media_files)
+            if device_grouped:
+                print(f"\n[機材ごとの統計]")
+                for device_name in sorted(device_grouped.keys()):
+                    files = device_grouped[device_name]
+                    print(f"  {device_name}: {len(files)}個")
         
         print("\nドライランモードのため、実際の処理は実行されませんでした")
         return

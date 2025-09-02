@@ -22,3 +22,52 @@ timezone: Asia/Tokyo
 
 # 撮影日時でソートするか
 sort_by_datetime: true
+
+# トラック分け設定
+tracks:
+  # 機材ごとにトラックを分けるか
+  split_by_device: false
+  
+  # カスタム機材名マッピング（オプション）
+  # EXIFのMake/Modelから独自の機材名にマッピング
+  device_name_mapping:
+    # 例:
+    # "Canon/Canon EOS R5": "Canon R5"
+    # "Apple/iPhone 15 Pro": "iPhone 15 Pro"
+    # "DJI/FC3411": "DJI Mini 3 Pro"
+  
+  # 動画ファイル名パターンによる機材判定
+  # 正規表現パターンで機材を識別
+  filename_device_patterns:
+    # iPhone/iPad
+    - pattern: "^IMG_\\d{4}\\.(MOV|MP4)$"
+      device_name: "iPhone/iPad"
+    
+    # GoPro
+    - pattern: "^(GH|GP|GX)\\d{6}\\.(MP4|MOV)$"
+      device_name: "GoPro"
+    - pattern: "^GOPR\\d{4}\\.(MP4|MOV)$"
+      device_name: "GoPro"
+    
+    # DJI (ドローン/アクションカメラ)
+    - pattern: "^DJI_\\d{4}\\.(MP4|MOV)$"
+      device_name: "DJI"
+    
+    # Sony
+    - pattern: "^(C\\d{4}|DSC\\d{5})\\.(MP4|MOV)$"
+      device_name: "Sony"
+    
+    # Canon
+    - pattern: "^MVI_\\d{4}\\.(MOV|MP4)$"
+      device_name: "Canon"
+    
+    # Panasonic
+    - pattern: "^P\\d{7}\\.(MP4|MOV)$"
+      device_name: "Panasonic"
+    
+    # Insta360
+    - pattern: "^(VID|LRV)_\\d{8}_\\d{6}.*\\.(MP4|MOV|INSV)$"
+      device_name: "Insta360"
+  
+  # デフォルトトラック名（機材情報が取得できない場合）
+  default_track_name: "その他"
