@@ -30,10 +30,10 @@ timezone: Asia/Tokyo
 # 撮影日時でソートするか
 sort_by_datetime: true
 
-# トラック分け設定
+# 機材別色分け設定
 tracks:
-  # 機材ごとにトラックを分けるか
-  split_by_device: false
+  # 機材ごとに色分けするか
+  split_by_device: true
   
   # カスタム機材名マッピング（オプション）
   # EXIFのMake/Modelから独自の機材名にマッピング

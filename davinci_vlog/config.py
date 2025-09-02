@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from typing import Dict, Any
 import yaml
+import json
 
 
 class Config:
@@ -20,6 +21,10 @@ class Config:
         },
         'timezone': 'Asia/Tokyo',  # デフォルトタイムゾーン
         'sort_by_datetime': True,  # 撮影日時でソートするか
+        'tracks': {
+            'split_by_device': True,  # 機材ごとに色分けするか（デフォルト有効）
+            'default_track_name': 'その他'  # デフォルトトラック名
+        }
     }
     
     def __init__(self, config_path: Path = None):
@@ -30,19 +35,38 @@ class Config:
             config_path: 設定ファイルのパス
         """
         self.config_path = config_path or Path.home() / '.davinci_vlog' / 'config.yaml'
+        self.was_path_specified = config_path is not None
         self.config = self.DEFAULT_CONFIG.copy()
         self.load()
     
     def load(self) -> None:
         """設定ファイルから設定を読み込む"""
+        # パス情報を表示
+        path_type = "指定されたパス" if self.was_path_specified else "デフォルトパス"
+        print(f"🔧 設定ファイル読み込み - {path_type}: {self.config_path}")
+        
         if self.config_path.exists():
             try:
                 with open(self.config_path, 'r', encoding='utf-8') as f:
                     user_config = yaml.safe_load(f)
                     if user_config:
                         self._merge_config(self.config, user_config)
+                        print(f"✅ 設定ファイルを正常に読み込みました")
+                        print("📋 読み込まれた設定内容:")
+                        # 設定内容を読みやすい形式で出力
+                        print(json.dumps(self.config, indent=2, ensure_ascii=False))
+                    else:
+                        print(f"⚠️  設定ファイルが空です")
+                        print("📋 デフォルト設定を使用します:")
+                        print(json.dumps(self.config, indent=2, ensure_ascii=False))
             except Exception as e:
-                print(f"設定ファイルの読み込みに失敗しました: {e}")
+                print(f"❌ 設定ファイルの読み込みに失敗しました: {e}")
+                print("📋 デフォルト設定を使用します:")
+                print(json.dumps(self.config, indent=2, ensure_ascii=False))
+        else:
+            print(f"ℹ️  設定ファイルが見つかりません")
+            print("📋 デフォルト設定を使用します:")
+            print(json.dumps(self.config, indent=2, ensure_ascii=False))
     
     def save(self) -> None:
         """現在の設定をファイルに保存"""
