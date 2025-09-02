@@ -535,13 +535,22 @@ class DaVinciResolveAPI:
             print("⚠️  タイムラインが利用できません")
             return
         
-        # タイムラインアイテムを取得
-        track_count = self.timeline.GetTrackCount("video")
-        print(f"\n🎨 タイムラインアイテムにカラー設定中... (ビデオトラック数: {track_count})")
+        # ビデオトラックのタイムラインアイテムを取得
+        video_track_count = self.timeline.GetTrackCount("video")
+        audio_track_count = self.timeline.GetTrackCount("audio")
+        print(f"\n🎨 タイムラインアイテムにカラー設定中... (ビデオトラック数: {video_track_count}, オーディオトラック数: {audio_track_count})")
         
         timeline_items = []
-        for track_index in range(1, track_count + 1):
+        
+        # ビデオトラックのアイテムを追加
+        for track_index in range(1, video_track_count + 1):
             track_items = self.timeline.GetItemListInTrack("video", track_index)
+            if track_items:
+                timeline_items.extend(track_items)
+        
+        # オーディオトラックのアイテムも追加
+        for track_index in range(1, audio_track_count + 1):
+            track_items = self.timeline.GetItemListInTrack("audio", track_index)
             if track_items:
                 timeline_items.extend(track_items)
         
