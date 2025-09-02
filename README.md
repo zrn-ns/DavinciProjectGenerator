@@ -2,10 +2,13 @@
 
 撮影した写真・動画を撮影日時順に自動整理し、DaVinci Resolveのタイムラインに配置するツールです。
 
-## v0.1.0 機能概要
+## v0.2.1 機能概要
 
 - **EXIF/メタデータ解析**: 撮影日時による正確な時系列並び替え
 - **DaVinci Resolve API連携**: 連番画像自動グループ化問題の解決
+- **機材別トラック分け**: 撮影機材ごとに自動でトラックを分割
+  - 画像: EXIF情報から機材を自動検出
+  - 動画: ファイル名パターンから機材を推測（NEW）
 - **設定管理**: YAML設定ファイルによる柔軟なカスタマイズ
 - **CLI/シェルスクリプト**: 簡単な実行環境
 
@@ -13,6 +16,7 @@
 
 - 📷 画像ファイルのEXIF情報から撮影日時を自動取得
 - 🎥 動画ファイルのメタデータを解析
+- 📱 撮影機材（カメラ/スマートフォン）ごとにトラックを自動分割
 - 🕰️ タイムゾーンを考慮した正確な日時処理
 - ⚙️ YAML設定ファイルによる柔軟なカスタマイズ
 - 📁 サブディレクトリを含めた再帰的なファイル検索
@@ -120,6 +124,14 @@ python main.py -d /path/to/media -p "MyVLOG"
 
 ### コマンドラインオプション
 
+- `--media-dir, -d`: メディアファイルが入っているディレクトリ（必須）
+- `--project-name, -p`: DaVinci Resolveプロジェクト名（必須）
+- `--timeline-name, -t`: タイムライン名（省略時は現在日時）
+- `--config, -c`: 設定ファイルのパス
+- `--split-by-device`: 撮影機材ごとにトラックを分ける（NEW）
+- `--save-config`: 現在の設定をファイルに保存
+- `--dry-run`: 実行せずにファイルリストのみ表示
+
 ```bash
 # 基本的な実行
 ./run.sh -d /path/to/media -p "MyVLOG"
@@ -135,6 +147,9 @@ python main.py -d /path/to/media -p "MyVLOG"
 
 # 現在の設定を保存
 ./run.sh -d /path/to/media -p "MyVLOG" --save-config
+
+# 撮影機材ごとにトラックを分ける（NEW）
+./run.sh -d /path/to/media -p "MyVLOG" --split-by-device
 ```
 
 ### オプション一覧
@@ -145,6 +160,7 @@ python main.py -d /path/to/media -p "MyVLOG"
 | `--project-name` | `-p` | DaVinci Resolveプロジェクト名 |
 | `--timeline-name` | `-t` | タイムライン名（省略時は現在日時） |
 | `--config` | `-c` | 設定ファイルのパス |
+| `--split-by-device` | | 撮影機材ごとにトラックを分ける |
 | `--save-config` | | 現在の設定をファイルに保存 |
 | `--dry-run` | | 実行せずにファイルリストのみ表示 |
 
@@ -175,6 +191,28 @@ media:
     - .m4v
 timezone: Asia/Tokyo  # タイムゾーン
 sort_by_datetime: true  # 撮影日時でソート
+
+# トラック分け設定（NEW v0.2.1）
+tracks:
+  split_by_device: false  # 機材ごとにトラックを分けるか
+  
+  # EXIF情報からのカスタム機材名マッピング
+  device_name_mapping:
+    "Canon/Canon EOS R5": "Canon R5"
+    "Apple/iPhone 15 Pro": "iPhone 15 Pro"
+    "DJI/FC3411": "DJI Mini 3 Pro"
+  
+  # 動画ファイル名パターンによる機材判定（NEW）
+  filename_device_patterns:
+    - pattern: "^IMG_\\d{4}\\.(MOV|MP4)$"
+      device_name: "iPhone/iPad"
+    - pattern: "^(GH|GP|GX)\\d{6}\\.(MP4|MOV)$"
+      device_name: "GoPro"
+    - pattern: "^DJI_\\d{4}\\.(MP4|MOV)$"
+      device_name: "DJI"
+    # その他のパターンは example_config.yaml を参照
+  
+  default_track_name: "その他"  # 機材情報が取得できない場合のトラック名
 ```
 
 ## ワークフロー例
