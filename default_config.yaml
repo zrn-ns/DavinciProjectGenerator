@@ -62,9 +62,9 @@ tracks:
     - pattern: "^DJI_ACTION_\\d{4}\\.(MP4|MOV)$"
       device_name: "DJI Action"
 
-    # Sony
+    # Sony（動画）
     - pattern: "^(C\\d{4}|DSC\\d{5})\\.(MP4|MOV)$"
-      device_name: "Sony"
+      device_name: "Sony Video"
     
     # Canon
     - pattern: "^MVI_\\d{4}\\.(MOV|MP4)$"
@@ -74,15 +74,14 @@ tracks:
   default_track_name: "その他"
   
   # 機材ごとのクリップカラー設定
-  # 有効な色: Green, Blue, Yellow, Orange, Purple, Pink
+  # 有効な色: Orange, Apricot, Yellow, Lime, Olive, Green, Teal, Navy, Blue, Purple, Violet, Pink, Tan, Beige, Brown, Chocolate
+  # 注意: デバイス名はfilename_device_patternsのdevice_nameまたはEXIFから取得される機材名と一致させること
   device_colors:
-    Sony: "Orange"           # 目立つオレンジでSonyを識別
-    "iPhone/iPad": "Purple"  # 鮮やかな紫でiPhone/iPadを識別
-    Canon: "Yellow"          # 明るい黄色でCanonを識別
-    Nikon: "Blue"           # 青でNikonを識別
-    GoPro: "Green"          # 緑でGoProを識別
-    DJI: "Blue"             # 青でDJIを識別（汎用）
-    "DJI Pocket 3": "Yellow" # 黄色でDJI Pocket 3を識別
-    "DJI Action": "Green"    # 緑でDJI Actionを識別
-    BlackmagicCamApp: "Blue" # 青でBlackmagicCamAppを識別
-    その他: "Pink"           # 目立つピンクでその他を識別
+    "iPhone/iPad": "Purple"      # 紫でiPhone/iPadを識別
+    "BlackmagicCamApp": "Navy"   # ネイビーでBlackmagicCamAppを識別（プロ機材らしい色）
+    "DJI Pocket 3": "Teal"       # ティールでDJI Pocket 3を識別
+    "DJI Action": "Lime"         # ライムでDJI Actionを識別（アクティブな印象）
+    "Sony Video": "Orange"       # オレンジでSony動画を識別
+    "SONY/ILCE-6700": "Apricot"  # アプリコットでSony静止画を識別（同系色で区別）
+    "Canon": "Chocolate"         # チョコレートでCanonを識別（伝統的なブランドカラー）
+    "その他": "Tan"              # タンをデフォルトとして使用（目立たない中間色）

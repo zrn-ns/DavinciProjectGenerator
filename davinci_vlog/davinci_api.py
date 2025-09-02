@@ -439,7 +439,7 @@ class DaVinciResolveAPI:
         # 機材ごとの色分け設定を設定ファイルから取得
         # デフォルト値（設定ファイルに記載がない場合）
         default_device_colors = {
-            'その他': 'Pink'
+            'その他': 'Tan'  # デフォルトはタン（中間色）
         }
         
         # 設定ファイルから色分け設定を読み込み
@@ -561,7 +561,7 @@ class DaVinciResolveAPI:
                     print(f"    ⚠️  アイテム{i+1} ({item_name}): 機材特定失敗")
                     continue
                 
-                color = device_colors.get(device_name, 'Pink')  # デフォルトも有効な色名に変更
+                color = device_colors.get(device_name, 'Tan')  # デフォルトはタン
                 
                 # カラーを設定
                 if timeline_item.SetClipColor(color):
