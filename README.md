@@ -2,14 +2,17 @@
 
 撮影した写真・動画を撮影日時順に自動整理し、DaVinci Resolveのタイムラインに配置するツールです。
 
-## v0.2.1 機能概要
+## v0.3.2 機能概要
 
 - **EXIF/メタデータ解析**: 撮影日時による正確な時系列並び替え
 - **DaVinci Resolve API連携**: 連番画像自動グループ化問題の解決
 - **機材別トラック分け**: 撮影機材ごとに自動でトラックを分割
   - 画像: EXIF情報から機材を自動検出
   - 動画: ファイル名パターンから機材を推測（NEW）
-- **自動起動機能**: DaVinci Resolve未起動時の自動起動（NEW）
+- **自動起動機能**: DaVinci Resolve未起動時の自動起動
+- **簡単実行**: 
+  - プロジェクト名省略時はディレクトリ名を自動使用
+  - メディアディレクトリを末尾引数で指定可能（NEW）
 - **設定管理**: YAML設定ファイルによる柔軟なカスタマイズ
 - **CLI/シェルスクリプト**: 簡単な実行環境
 
@@ -124,11 +127,17 @@ davinci_resolve:
 # 初回実行時（自動で環境セットアップ）
 ./run.sh
 
-# ドライランで確認
-./run.sh --dry-run -d /path/to/media -p "MyVLOG"
+# 最も簡単な使い方（末尾引数でディレクトリ指定） 🆕
+./run.sh /path/to/media
 
-# 本実行
-./run.sh -d /path/to/media -p "MyVLOG"
+# ドライランで確認
+./run.sh --dry-run /path/to/media
+
+# オプションでディレクトリを指定
+./run.sh -d /path/to/media
+
+# プロジェクト名を明示的に指定
+./run.sh /path/to/media -p "MyVLOG"
 ```
 
 #### 方法2: Makeを使用
@@ -136,11 +145,14 @@ davinci_resolve:
 # 初回セットアップ
 make install
 
-# 実行
+# 実行（プロジェクト名自動）
+make run ARGS='-d /path/to/media'
+
+# プロジェクト名を指定
 make run ARGS='-d /path/to/media -p "MyVLOG"'
 
 # ドライラン
-make dry-run ARGS='-d /path/to/media -p "MyVLOG"'
+make dry-run ARGS='-d /path/to/media'
 
 # ヘルプ表示
 make help
@@ -153,9 +165,12 @@ make poetry-install
 # または
 poetry install
 
-# 実行
-make poetry-run ARGS='-d /path/to/media -p "MyVLOG"'
+# 実行（プロジェクト名自動）
+make poetry-run ARGS='-d /path/to/media'
 # または
+poetry run python main.py -d /path/to/media
+
+# プロジェクト名を指定
 poetry run python main.py -d /path/to/media -p "MyVLOG"
 ```
 
@@ -163,13 +178,15 @@ poetry run python main.py -d /path/to/media -p "MyVLOG"
 ```bash
 # 仮想環境の手動管理
 source venv/bin/activate
-python main.py -d /path/to/media -p "MyVLOG"
+python main.py -d /path/to/media  # プロジェクト名自動
+# または
+python main.py -d /path/to/media -p "MyVLOG"  # プロジェクト名指定
 ```
 
 ### コマンドラインオプション
 
 - `--media-dir, -d`: メディアファイルが入っているディレクトリ（必須）
-- `--project-name, -p`: DaVinci Resolveプロジェクト名（必須）
+- `--project-name, -p`: DaVinci Resolveプロジェクト名（省略時はディレクトリ名を使用）
 - `--timeline-name, -t`: タイムライン名（省略時は現在日時）
 - `--config, -c`: 設定ファイルのパス
 - `--split-by-device`: 撮影機材ごとにトラックを分ける（NEW）
@@ -177,23 +194,32 @@ python main.py -d /path/to/media -p "MyVLOG"
 - `--dry-run`: 実行せずにファイルリストのみ表示
 
 ```bash
-# 基本的な実行
-./run.sh -d /path/to/media -p "MyVLOG"
+# 最も簡単な実行（末尾引数でディレクトリ指定） 🆕
+./run.sh /path/to/media
+
+# プロジェクト名を明示的に指定
+./run.sh /path/to/media -p "MyVLOG"
 
 # タイムライン名を指定
-./run.sh -d /path/to/media -p "MyVLOG" -t "Timeline001"
+./run.sh /path/to/media -t "Timeline001"
 
 # ドライラン（実際には実行しない）
-./run.sh --dry-run -d /path/to/media -p "MyVLOG"
+./run.sh --dry-run /path/to/media
 
 # 設定ファイルを使用
-./run.sh -c config.yaml -d /path/to/media -p "MyVLOG"
+./run.sh -c config.yaml /path/to/media
 
 # 現在の設定を保存
-./run.sh -d /path/to/media -p "MyVLOG" --save-config
+./run.sh /path/to/media --save-config
 
-# 撮影機材ごとにトラックを分ける（NEW）
-./run.sh -d /path/to/media -p "MyVLOG" --split-by-device
+# 撮影機材ごとにトラックを分ける（カラー分け）
+./run.sh /path/to/media --split-by-device
+
+# 複数オプションの組み合わせ
+./run.sh ~/VLOG/2024-01-15 -p "旅行VLOG" --split-by-device
+
+# 従来の-dオプションも使用可能
+./run.sh -d /path/to/media -p "MyVLOG"
 ```
 
 ### オプション一覧
@@ -201,7 +227,7 @@ python main.py -d /path/to/media -p "MyVLOG"
 | オプション | 短縮形 | 説明 |
 |---------|-------|------|
 | `--media-dir` | `-d` | メディアファイルが入っているディレクトリ |
-| `--project-name` | `-p` | DaVinci Resolveプロジェクト名 |
+| `--project-name` | `-p` | DaVinci Resolveプロジェクト名（省略時はディレクトリ名） |
 | `--timeline-name` | `-t` | タイムライン名（省略時は現在日時） |
 | `--config` | `-c` | 設定ファイルのパス |
 | `--split-by-device` | | 撮影機材ごとにトラックを分ける |
@@ -272,7 +298,11 @@ tracks:
 
 4. **スクリプト実行**
    ```bash
-   ./run.sh -d /path/to/media -p "VLOG_2024"
+   # 最も簡単！ディレクトリを末尾引数で指定 🆕
+   ./run.sh /path/to/media
+   
+   # または明示的にプロジェクト名を指定
+   ./run.sh /path/to/media -p "VLOG_2024"
    ```
 
 5. **静止画の調整**

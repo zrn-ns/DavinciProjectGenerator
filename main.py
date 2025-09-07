@@ -18,17 +18,21 @@ from davinci_vlog.timeline_generator import TimelineGenerator
 
 
 @click.command()
-@click.option(
-    '--media-dir', '-d',
+@click.argument(
+    'media_dir_arg',
     type=click.Path(exists=True, file_okay=False, dir_okay=True, path_type=Path),
-    prompt='メディアファイルが入っているディレクトリを指定してください',
+    required=False
+)
+@click.option(
+    '--media-dir', '-d', 'media_dir_opt',
+    type=click.Path(exists=True, file_okay=False, dir_okay=True, path_type=Path),
     help='メディアファイルが入っているディレクトリ'
 )
 @click.option(
     '--project-name', '-p',
     type=str,
-    prompt='DaVinci Resolveプロジェクト名を入力してください',
-    help='DaVinci Resolveプロジェクト名'
+    default=None,
+    help='DaVinci Resolveプロジェクト名（省略時はディレクトリ名を使用）'
 )
 @click.option(
     '--timeline-name', '-t',
@@ -63,8 +67,9 @@ from davinci_vlog.timeline_generator import TimelineGenerator
     help='カラーマッピングが存在しない機材の確認をスキップ（自動的にデフォルト色を使用）'
 )
 def main(
-    media_dir: Path,
-    project_name: str,
+    media_dir_arg: Optional[Path],
+    media_dir_opt: Optional[Path],
+    project_name: Optional[str],
     timeline_name: Optional[str],
     config: Optional[Path],
     save_config: bool,
@@ -81,6 +86,22 @@ def main(
     print("="*60)
     print("DaVinci Resolve VLOG編集ユーティリティ")
     print("="*60)
+    
+    # オプションが優先、次に位置引数、どちらもなければプロンプト
+    media_dir = media_dir_opt or media_dir_arg
+    
+    # メディアディレクトリが指定されていない場合はプロンプトを表示
+    if media_dir is None:
+        media_dir_str = click.prompt('メディアファイルが入っているディレクトリを指定してください', type=str)
+        media_dir = Path(media_dir_str)
+        if not media_dir.exists() or not media_dir.is_dir():
+            print(f"エラー: ディレクトリが見つかりません: {media_dir}")
+            sys.exit(1)
+    
+    # プロジェクト名が指定されていない場合はディレクトリ名を使用
+    if project_name is None:
+        project_name = media_dir.name
+        print(f"\nℹ️  プロジェクト名が指定されていないため、ディレクトリ名 '{project_name}' を使用します")
     
     # 設定を読み込み
     config_obj = Config(config)
